@@ -26,6 +26,11 @@ fallback_stock() {
 	log "fallback to the stock driver: $1"
 	rm -f "$BLOCK"
 	modprobe nvidia 2>>"$LOG" || modprobe --ignore-install nvidia 2>>"$LOG" || true
+	modprobe --ignore-install nvidia_uvm 2>>"$LOG" || true
+	# modprobe alone is not enough: CUDA needs /dev/nvidia-uvm, which only
+	# nvidia-modprobe creates. Without it nvidia-smi works but CUDA fails 999.
+	nvidia-modprobe -c 0 -u 2>>"$LOG" || log "WARN nvidia-modprobe failed"
+	udevadm settle --timeout=5 2>/dev/null || true
 	bash "$LIB/block.sh" 2>/dev/null || true
 	say_console "unlock skipped ($1); the stock driver is in use"
 	exit 0
@@ -75,6 +80,7 @@ if ! modprobe --ignore-install nvidia; then
 	exit 1
 fi
 modprobe --ignore-install nvidia_uvm || log "WARN nvidia_uvm did not load"
+nvidia-modprobe -c 0 -u 2>>"$LOG" || log "WARN nvidia-modprobe failed"
 udevadm settle --timeout=10 || true
 
 ok=0
