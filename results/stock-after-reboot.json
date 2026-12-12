@@ -1,0 +1,46 @@
+{
+  "label": "stock-after-reboot",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "size": 8192,
+  "pcie": {
+    "gen": "3",
+    "width": "8"
+  },
+  "power_limit_w": 350.0,
+  "idle_temp_c": 40,
+  "benches": {
+    "bf16": {
+      "ms": 15.285,
+      "tflops": 71.9
+    },
+    "fp16": {
+      "ms": 15.814,
+      "tflops": 69.5
+    },
+    "fp32": {
+      "ms": 43.112,
+      "tflops": 25.5
+    },
+    "tf32": {
+      "ms": 28.241,
+      "tflops": 38.9
+    },
+    "int8_4096": {
+      "ms": 1.94,
+      "tops": 70.8
+    },
+    "memcpy_gbs": 841.0
+  },
+  "numerics": {
+    "max_abs_err": 0.4982,
+    "ref_max": 162.7,
+    "correct": true
+  },
+  "load": {
+    "max_temp_c": 54,
+    "max_power_w": 344.2,
+    "max_clock_mhz": 1950
+  }
+}

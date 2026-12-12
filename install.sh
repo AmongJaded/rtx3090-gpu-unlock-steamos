@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Arm the unlock: stage module+firmware under /var/tmp/gpu-unlock, blacklist the
-# driver for the next boot, install the one-shot boot unit, power off.
+# driver for the next boot, install the one-shot boot unit, then reboot.
 #
-#   sudo bash install.sh            # arm + countdown + power off
+#   sudo bash install.sh            # arm + countdown + reboot
 #   sudo bash install.sh --revert   # undo everything, back to stock
 #   sudo bash install.sh --dry-run  # check preconditions only
 set -euo pipefail
@@ -13,8 +13,6 @@ UNIT=gpu-unlock-once.service
 BLACKLIST=/etc/modprobe.d/99-gpu-unlock.conf
 TARGET=0000:04:00.0
 COUNTDOWN=${COUNTDOWN:-30}
-# Optional: arm an RTC wake alarm so a headless machine powers itself back on.
-WAKE_IN=${WAKE_IN:-0}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -88,22 +86,15 @@ main() {
 	systemctl enable "$UNIT" >/dev/null
 	say "armed: driver blacklisted for the next boot, unlock runs once at boot"
 
-	# The reboot safety prompt: if nobody is at the keyboard, do not strand the box.
+	# Reboot, never power off: a reboot comes back by itself, so nobody is ever
+	# stranded at a dark machine.
 	say ""
 	say "Do you see this message?"
-	say "If yes, press Enter and this device will power off so the unlock can run on the next power-on."
-	say "If no answer, it powers off anyway in ${COUNTDOWN}s (nothing has been changed in the GPU yet)."
+	say "If yes, press Enter and this device will reboot so the unlock runs on the next boot."
+	say "If no answer, it reboots anyway in ${COUNTDOWN}s (the GPU has not been touched yet)."
 	if ! read -r -t "$COUNTDOWN" _; then say "no answer, continuing"; fi
-	if [ "${WAKE_IN:-0}" -gt 0 ] 2>/dev/null && [ -w /sys/class/rtc/rtc0/wakealarm ]; then
-		echo 0 >/sys/class/rtc/rtc0/wakealarm
-		if rtcwake -m no -s "$WAKE_IN"; then
-			say "auto-wake armed: this device powers itself on in ${WAKE_IN}s"
-		else
-			say "WARN could not arm the wake alarm"
-		fi
-	fi
 	sync
-	systemctl poweroff
+	systemctl reboot
 }
 
 main "$@"

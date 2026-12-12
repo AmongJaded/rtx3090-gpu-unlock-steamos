@@ -54,11 +54,13 @@ Installed from the published one-liner on the same machine, then:
 
 | step | result |
 |---|---|
-| `install.sh` arm + power off | firmware extracted (16 files), alarm armed, powered off |
+| `install.sh` arm + reboot | firmware extracted (16 files), driver blacklisted, rebooted |
 | cold boot, unlock | `stage=flr ... ss0=0x88888888 ss1=0x8`, `gpu_unlock: unlocked` at 14.5 s |
 | BF16 on the installer-unlocked card | **117.4 TFLOPS**, TF32 65.3, numerics correct |
 | "Do you see this message?" unanswered | rebooted itself after 30 s |
 | after that reboot | stock driver, **BF16 71.8 / FP16 69.6 / TF32 39.0** — baseline restored |
+| second run, plain `systemctl reboot` instead of a power-off | unlocked again: **BF16 116.6**, FP16 112.9, TF32 64.9 |
+| guard fired on that run too | rebooted, then **BF16 71.9 / FP16 69.5 / TF32 38.9** |
 | `install.sh --revert` | blacklist, unit and `/var/tmp/gpu-unlock` all gone |
 
 ### PCIe x8, not x16
@@ -99,11 +101,10 @@ Benefit only where the kernel is bound by tensor-core issue rate. Real workloads
 From a checkout of this repo:
 
 ```sh
-sudo bash install.sh              # arm, countdown, power off
-# power the machine back on; the unlock runs once and asks you a question
+sudo bash install.sh              # arm, countdown, reboot
+# the machine comes back on its own; the unlock runs once and asks you a question
 sudo bash install.sh --revert     # undo everything
 sudo bash install.sh --dry-run    # checks only, changes nothing
-sudo WAKE_IN=600 bash install.sh  # also arm an RTC alarm so it powers itself back on
 ```
 
 Or as a one-liner, once you have published your own copy:
@@ -118,9 +119,17 @@ runs `install.sh`.
 
 ## What happens at boot, and the reboot question
 
-The machine must be **powered off**, not rebooted: the module refuses a card
-that any driver has initialised since power-on, and a warm reboot does not clear
-that. So the flow is: arm → power off → power on.
+The unlock must run before any driver touches the card. On the machine this was
+built on, a plain **reboot** is enough: the GPU comes back with its selectors
+zeroed and WPR2 clear (`stage=gfw ss0=0x0 ss1=0x0 wpr2_hi=0x0`), which is the
+state the module needs — verified by unlocking twice, once after a power-off and
+once after a `systemctl reboot`. So the installer reboots and never powers the
+machine off: it always comes back by itself, and the "Do you see this message?"
+guard also reboots rather than shutting down.
+
+If your board does not reset the card on reboot, the module refuses with a WPR2
+error. In that case power the machine fully **off**, wait a few seconds, and
+power it on again — that is the guaranteed reset.
 
 On that power-on, `gpu-unlock-once.service` runs before SteamOS's own
 `nvidia-compute-*` units (those `modprobe nvidia` directly, which a `modprobe.d`

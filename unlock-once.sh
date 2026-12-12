@@ -31,6 +31,7 @@ reboot_if_blind() {
 		say_console "no answer: rebooting in 5s to the stock driver"
 		sleep 5
 		systemctl reboot
+		exit 0
 	fi
 	log "user answered, keeping the current state"
 }
