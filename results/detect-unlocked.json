@@ -1,0 +1,7 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "tensor_bf16_tflops": 276.5,
+  "ms": 4.854,
+  "verdict": "UNLOCKED",
+  "threshold_tflops": 80
+}
