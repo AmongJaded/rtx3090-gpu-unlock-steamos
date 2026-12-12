@@ -9,7 +9,7 @@
 # bootloader, initramfs or driver replacement.
 set -euo pipefail
 
-OWNER=${OWNER:-OWNER}
+OWNER=${OWNER:-AmongJaded}
 REPO=${REPO:-rtx3090-gpu-unlock-steamos}
 REPO_URL="https://github.com/${OWNER}/${REPO}"
 TARBALL=${TARBALL:-$REPO_URL/archive/refs/heads/main.tar.gz}

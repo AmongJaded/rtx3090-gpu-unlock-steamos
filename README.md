@@ -93,7 +93,7 @@ sudo bash install.sh --dry-run    # checks only, changes nothing
 Or as a one-liner, once you have published your own copy:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/OWNER/rtx3090-gpu-unlock-steamos/main/run.sh \
+curl -fsSL https://raw.githubusercontent.com/AmongJaded/rtx3090-gpu-unlock-steamos/main/run.sh \
   | sudo bash
 ```
 
