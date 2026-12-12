@@ -9,7 +9,7 @@
 # stock driver, so a machine with a dead display recovers by itself.
 set -uo pipefail
 
-LIB=/var/lib/gpu-unlock
+LIB=/var/tmp/gpu-unlock
 LOG=/var/log/gpu-unlock.log
 TARGET=0000:04:00.0
 DRV=610.43.03
@@ -71,11 +71,11 @@ done
 
 if [ "${RUN_BENCH:-1}" = 1 ] && [ -x "$PY" ]; then
 	log "benchmark: bf16 gemm"
-	"$PY" "$LIB/benches.py" --label unlocked --json-out /var/lib/gpu-unlock/unlocked.json >>"$LOG" 2>&1 \
+	"$PY" "$LIB/benches.py" --label unlocked --json-out /var/tmp/gpu-unlock/unlocked.json >>"$LOG" 2>&1 \
 		&& log "benchmark ok" || log "WARN benchmark failed"
 fi
 
-say_console "unlock applied: run 'bash /var/lib/gpu-unlock/unlock-once.sh --revert-now' to go back"
+say_console "unlock applied: run 'bash /var/tmp/gpu-unlock/unlock-once.sh --revert-now' to go back"
 say_console 'Do you see this message?'
 echo "Do you see this message?" >/dev/console 2>/dev/null
 echo "If yes, press Enter within ${TIMEOUT}s to keep the unlocked state." >/dev/console 2>/dev/null

@@ -32,7 +32,7 @@ or hard-freeze the machine. Known upstream reports include stuck clocks and a
 case of silently wrong results.
 
 What it changes on disk: one file in /etc/modprobe.d, one systemd unit, and
-the module/firmware under /var/lib/gpu-unlock. Nothing else. A power cycle
+the module/firmware under /var/tmp/gpu-unlock. Nothing else. A power cycle
 clears the hardware state. You can undo everything with: sudo bash install.sh --revert
 No warranty. If that is not acceptable, press Ctrl-C now.
 ============================================================================

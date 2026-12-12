@@ -22,7 +22,7 @@ where it does **not** help.
   driver, so this cannot make the system unbootable.
 - Nothing in `/usr`, the bootloader, the kernel command line or the initramfs is
   modified. One file in `/etc/modprobe.d`, one systemd unit, and files under
-  `/var/lib/gpu-unlock`.
+  `/var/tmp/gpu-unlock`.
 
 ## Results (same card, same suite, cold boot for each state)
 
@@ -76,8 +76,10 @@ Benefit only where the kernel is bound by tensor-core issue rate. Real workloads
   (the firmware path is compiled into the module).
 - `podman` or `docker` **only if** there is no prebuilt module for your exact
   kernel. This repo ships one for `7.2.7-valve2-2-neptune-72`.
-- ~400 MB of download for the firmware extraction (the NVIDIA installer is
-  fetched but never executed or installed).
+- ~400 MB of download and ~800 MB free under `/var/tmp` for the firmware
+  extraction (the NVIDIA installer is fetched but never executed or installed).
+  Everything is staged under `/var/tmp/gpu-unlock` because SteamOS gives `/var`
+  only 230 MB, which cannot hold the 109 MB firmware tree.
 
 ## Install
 

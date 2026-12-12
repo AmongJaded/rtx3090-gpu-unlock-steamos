@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Arm the unlock: stage module+firmware under /var/lib/gpu-unlock, blacklist the
+# Arm the unlock: stage module+firmware under /var/tmp/gpu-unlock, blacklist the
 # driver for the next boot, install the one-shot boot unit, power off.
 #
 #   sudo bash install.sh            # arm + countdown + power off
@@ -8,7 +8,7 @@
 set -euo pipefail
 
 SRC=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-LIB=/var/lib/gpu-unlock
+LIB=/var/tmp/gpu-unlock
 UNIT=gpu-unlock-once.service
 BLACKLIST=/etc/modprobe.d/99-gpu-unlock.conf
 TARGET=0000:04:00.0
