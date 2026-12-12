@@ -1,0 +1,46 @@
+{
+  "label": "unlocked",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "size": 8192,
+  "pcie": {
+    "gen": "1",
+    "width": "8"
+  },
+  "power_limit_w": 350.0,
+  "idle_temp_c": 34,
+  "benches": {
+    "bf16": {
+      "ms": 9.478,
+      "tflops": 116.0
+    },
+    "fp16": {
+      "ms": 9.505,
+      "tflops": 115.7
+    },
+    "fp32": {
+      "ms": 43.114,
+      "tflops": 25.5
+    },
+    "tf32": {
+      "ms": 16.843,
+      "tflops": 65.3
+    },
+    "int8_4096": {
+      "ms": 2.125,
+      "tops": 64.7
+    },
+    "memcpy_gbs": 844.4
+  },
+  "numerics": {
+    "max_abs_err": 0.4949,
+    "ref_max": 159.3,
+    "correct": true
+  },
+  "load": {
+    "max_temp_c": 53,
+    "max_power_w": 349.2,
+    "max_clock_mhz": 1590
+  }
+}

@@ -1,0 +1,177 @@
+# RTX 3090 gpu_unlock on SteamOS — measured, with numbers
+
+Lifts the BF16/FP16 tensor-core cap on an RTX 3090 (GA102) under SteamOS by
+writing the GPU's speed selectors before the driver initialises the card. It is
+**not** a VBIOS flash and **not** a patched driver: the unmodified NVIDIA
+`610.43.03` driver is loaded afterwards, at the unlocked rate.
+
+Everything here was measured on one machine. The numbers are below, including
+where it does **not** help.
+
+## Disclaimer
+
+- Experimental and unsupported by NVIDIA and Valve. **No warranty.**
+- It has been verified on **one** card: RTX 3090 GA102, driver 610.43.03,
+  kernel `7.2.7-valve2-2-neptune-72`, PCIe x8. Other drivers, kernels or boards
+  may hang or produce wrong results.
+- Upstream `gpu-unlock` has reports of stuck clocks and of silently wrong
+  results. Always check numerics, not just speed — the included bench does.
+- Worst case is a hard freeze during the unlock. It is recoverable with a power
+  cycle, and the boot unit disarms itself *before* unlocking, so the next boot
+  is always stock. The machine can still boot to the desktop without the 3090
+  driver, so this cannot make the system unbootable.
+- Nothing in `/usr`, the bootloader, the kernel command line or the initramfs is
+  modified. One file in `/etc/modprobe.d`, one systemd unit, and files under
+  `/var/lib/gpu-unlock`.
+
+## Results (same card, same suite, cold boot for each state)
+
+| metric | stock (locked) | unlocked | change |
+|---|---|---|---|
+| BF16 GEMM 8192³ | 72.2 / 71.3 TFLOPS | **116.0 TFLOPS** | **1.60–1.63×** |
+| FP16 GEMM 8192³ | 70.4 / 69.4 TFLOPS | **115.7 TFLOPS** | **1.65×** |
+| TF32 GEMM 8192³ | 38.9 / 38.9 TFLOPS | **65.3 TFLOPS** | **1.68×** |
+| FP32 GEMM 8192³ | 25.1 / 25.4 TFLOPS | 25.5 TFLOPS | none (control) |
+| INT8 `_int_mm` 4096³ | 70.6 / 69.4 TOPS | 64.7 TOPS | −7% |
+| memory copy | 842.9 / 844.7 GB/s | 844.4 GB/s | none (control) |
+| peak temp under load | 53 °C | 53 °C | none |
+| peak board power | 342–344 W | 349 W | at the 350 W cap |
+| peak SM clock | 1875–1980 MHz | 1590 MHz | lower, more work/clock |
+
+Two stock runs are shown because the first thing to check is repeatability:
+TF32 and the controls reproduce exactly. FP32 and memory copy are unchanged,
+which is what you want to see — the unlock changes the tensor-core issue rate,
+not the card's bandwidth or its CUDA-core rate.
+
+Unlocked runs at *lower* clocks (1590 MHz vs ~1900) while doing 1.6× the work,
+so performance per watt goes up as well: both states sit against the same 350 W
+power limit, and the unlocked card spends that budget on more tensor
+throughput instead of more clock.
+
+### PCIe x8, not x16
+
+This card is on a **PCIe x8** link (the slot can do x16, only 8 lanes are
+trained). That does **not** reduce the numbers above: tensor-core GEMM happens
+on the card and this suite transfers nothing per iteration. It does mean
+everything PCIe-bound — model load time, host↔device copies, multi-GPU or
+offload setups — is already limited by the slot, and someone with the same card
+on x16 should expect the same compute gain plus faster transfers. Any
+"benefit" numbers you see elsewhere that include loading a model will look
+worse than these for that reason.
+
+## What it is actually worth
+
+Benefit only where the kernel is bound by tensor-core issue rate. Real workloads:
+
+- **BF16/FP16 training or inference with large GEMMs**: real ~1.6× win.
+- **Image generation**: partially capped by the 350 W board limit (both states
+  are already there), so expect well under 1.6×; measure your own pipeline.
+- **Quantized GGUF decode**: memory-bandwidth bound, expect ~0%. The upstream
+  repo quotes 0–15% for quantized models and 0 for decode.
+- **FP32 work**: unchanged.
+
+## Requirements
+
+- SteamOS 3.x on x86_64, an RTX 3090 (`10de:2204`), NVIDIA driver **610.43.03**
+  (the firmware path is compiled into the module).
+- `podman` or `docker` **only if** there is no prebuilt module for your exact
+  kernel. This repo ships one for `7.2.7-valve2-2-neptune-72`.
+- ~400 MB of download for the firmware extraction (the NVIDIA installer is
+  fetched but never executed or installed).
+
+## Install
+
+From a checkout of this repo:
+
+```sh
+sudo bash install.sh              # arm, countdown, power off
+# power the machine back on; the unlock runs once and asks you a question
+sudo bash install.sh --revert     # undo everything
+sudo bash install.sh --dry-run    # checks only, changes nothing
+```
+
+Or as a one-liner, once you have published your own copy:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/OWNER/rtx3090-gpu-unlock-steamos/main/run.sh \
+  | sudo bash
+```
+
+`run.sh` prints the disclaimer, asks for `yes`, downloads the repo tarball and
+runs `install.sh`.
+
+## What happens at boot, and the reboot question
+
+The machine must be **powered off**, not rebooted: the module refuses a card
+that any driver has initialised since power-on, and a warm reboot does not clear
+that. So the flow is: arm → power off → power on.
+
+On that power-on, `gpu-unlock-once.service` runs before SteamOS's own
+`nvidia-compute-*` units (those `modprobe nvidia` directly, which a `modprobe.d`
+blacklist cannot stop) and:
+
+1. deletes the blacklist and disables itself — this happens **before** anything
+   risky, so even a freeze leaves the next power-on stock;
+2. overlays the firmware onto read-only `/usr/lib/firmware`;
+3. loads `gpu_unlock.ko` for `0000:04:00.0`, then the stock driver on top;
+4. prints this at the console:
+
+   ```
+   Do you see this message?
+   If yes, press Enter within 30s to keep the unlocked state.
+   If no answer, this device reboots to the stock driver automatically.
+   ```
+
+If nobody answers — the display being dead is exactly the case this guards —
+the machine reboots itself, which restores the stock driver. That is the whole
+point of the prompt: a blind machine heals without a human.
+
+## How it works
+
+Upstream `gpu-unlock` (v2.0.0) builds a pre-driver kernel module that:
+
+- reads FWSEC-FRTS from the card's boot ROM,
+- runs a Booter with the V67 signature,
+- writes selector **SS0 = 0x88888888** (full BF16/FP16 rate) and
+  **SS1 = 0x8** (IMLA4),
+- issues an FLR, then hands the device to the untouched `nvidia` driver.
+
+The module is inert unless it is loaded with `targets=`, which this repo does
+for the 3090's PCI address only. The AMD card that drives the display is never
+touched.
+
+## Revert / recovery
+
+```sh
+sudo bash install.sh --revert
+```
+
+or just `rm /etc/modprobe.d/99-gpu-unlock.conf`. A power cycle clears the
+hardware state — the speed selectors are not written to any flash.
+
+## Layout
+
+```
+run.sh                        one-liner entry (disclaimer, download, exec)
+install.sh                    arm / --revert / --dry-run
+unlock-once.sh                boot phase + the "Do you see this message?" guard
+build.sh                      module build for the running kernel (containerised)
+firmware/extract.sh           firmware extraction from the NVIDIA installer
+firmware/*.py                 upstream extraction scripts (GPL-2.0, see below)
+bench/benches.py              the measurement suite used for the table
+prebuilt/                     module built for 7.2.7-valve2-2-neptune-72
+systemd/gpu-unlock-once.service
+results/                      raw JSON from all three runs
+```
+
+Reproduce the numbers: `python3 bench/benches.py --label unlocked` in each state.
+
+## Credits and licenses
+
+- Mechanism: [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock) v2.0.0
+  (MIT). `firmware/*.py` are copied verbatim from it and carry
+  `SPDX-License-Identifier: GPL-2.0-only`, so those three files are GPL-2.0.
+- This repo's own scripts (`run.sh`, `install.sh`, `unlock-once.sh`, `build.sh`,
+  `firmware/extract.sh`, `bench/benches.py`) are MIT — see `LICENSE`.
+- NVIDIA firmware blobs are **not** redistributed here; `firmware/extract.sh`
+  extracts them from the NVIDIA installer at install time.

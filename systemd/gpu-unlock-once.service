@@ -1,0 +1,21 @@
+[Unit]
+Description=RTX 3090 gpu_unlock, one shot at boot
+Documentation=file:/var/lib/gpu-unlock/README.md
+After=local-fs.target systemd-modules-load.service
+# Beat the SteamOS units that modprobe nvidia explicitly (nvidia-modprobe),
+# which a modprobe.d blacklist line cannot stop.
+Before=nvidia-compute-nodes.service nvidia-compute-repair.service
+
+[Service]
+Type=oneshot
+# Disarm before anything risky: even a kernel freeze during the unlock then
+# leaves the next power-on completely stock.
+ExecStartPre=-/usr/bin/rm -f /etc/modprobe.d/99-gpu-unlock.conf
+ExecStartPre=-/usr/bin/systemctl disable gpu-unlock-once.service
+ExecStart=/usr/bin/bash /var/lib/gpu-unlock/unlock-once.sh
+TimeoutStartSec=900
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,4 @@
+*.log
+*.run
+*.tar.gz
+__pycache__/
