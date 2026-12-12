@@ -18,7 +18,7 @@ TIMEOUT=${UNLOCK_PROMPT_TIMEOUT:-30}
 PY=${PY:-$(cat "$LIB/python" 2>/dev/null || true)}
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$LOG"; printf '%s\n' "$*"; }
-die() { log "ERROR: $*"; reboot_if_blind "failure: $*"; exit 1; }
+die() { log "ERROR: $*"; echo "gpu_unlock failed: $*" >/dev/console 2>/dev/null; exit 1; }
 
 say_console() { printf '\n=== gpu_unlock: %s\n' "$*" >/dev/console 2>/dev/null || true; }
 
@@ -59,7 +59,11 @@ insmod "$LIB/gpu_unlock.ko" targets="$TARGET" || die "module refused (card untou
 sleep 1
 dmesg | grep gpu_unlock >>"$LOG" 2>&1
 
-modprobe --ignore-install nvidia || die "driver did not load on the unlocked card"
+if ! modprobe --ignore-install nvidia; then
+	log "driver did not load after the unlock, rebooting to a clean state"
+	systemctl reboot
+	exit 1
+fi
 modprobe --ignore-install nvidia_uvm || log "WARN nvidia_uvm did not load"
 udevadm settle --timeout=10 || true
 
@@ -77,17 +81,12 @@ if [ "${RUN_BENCH:-1}" = 1 ] && [ -n "$PY" ] && [ -x "$PY" ]; then
 fi
 
 say_console "unlock applied; a reboot restores the stock speed selectors"
-say_console 'Do you see this message?'
-echo "Do you see this message?" >/dev/console 2>/dev/null
-echo "If yes, press Enter within ${TIMEOUT}s to keep the unlocked state." >/dev/console 2>/dev/null
-echo "If no answer, this device reboots to the stock driver automatically." >/dev/console 2>/dev/null
+echo "Do you see this message? Answer the desktop popup, or this device reboots in ~45s back to the stock driver." >/dev/console 2>/dev/null
 
-if ! read -r -t "$TIMEOUT" -u 3 _ 2>/dev/null; then
-	log "no answer in ${TIMEOUT}s: rebooting to the stock driver"
-	say_console "no answer: rebooting in 5s"
-	sleep 5
-	systemctl reboot
-	exit 0
+# Ask on the desktop a minute later, once the session is up, without blocking boot.
+if systemd-run --collect --on-active=60 --unit=gpu-unlock-guard \
+	/usr/bin/bash "$LIB/guard.sh" >/dev/null 2>&1; then
+	log "guard popup scheduled in 60s"
+else
+	log "WARN could not schedule the guard popup"
 fi
-log "user answered: leaving the card unlocked until the next reboot"
-say_console "kept unlocked. A reboot restores the stock speed selectors."

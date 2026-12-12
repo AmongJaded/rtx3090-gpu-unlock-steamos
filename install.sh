@@ -14,6 +14,9 @@ BLACKLIST=/etc/modprobe.d/99-gpu-unlock.conf
 TARGET=0000:04:00.0
 COUNTDOWN=${COUNTDOWN:-30}
 
+# shellcheck disable=SC1091
+. "$SRC/prompt.sh"
+
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
@@ -62,6 +65,8 @@ main() {
 	install -m 0644 "$ko" "$LIB/gpu_unlock.ko"
 	install -m 0755 "$SRC/unlock-once.sh" "$LIB/unlock-once.sh"
 	install -m 0644 "$SRC/bench/benches.py" "$LIB/benches.py"
+	install -m 0755 "$SRC/prompt.sh" "$LIB/prompt.sh"
+	install -m 0755 "$SRC/guard.sh" "$LIB/guard.sh"
 	install -m 0644 "$SRC/systemd/$UNIT" "/etc/systemd/system/$UNIT"
 
 	if [ ! -f "$LIB/firmware/gpu-unlock/$drv/gsp_ga10x.bin" ]; then
@@ -87,12 +92,29 @@ main() {
 	say "armed: driver blacklisted for the next boot, unlock runs once at boot"
 
 	# Reboot, never power off: a reboot comes back by itself, so nobody is ever
-	# stranded at a dark machine.
-	say ""
-	say "Do you see this message?"
-	say "If yes, press Enter and this device will reboot so the unlock runs on the next boot."
-	say "If no answer, it reboots anyway in ${COUNTDOWN}s (the GPU has not been touched yet)."
-	if ! read -r -t "$COUNTDOWN" _; then say "no answer, continuing"; fi
+	# stranded at a dark machine. The countdown is a real popup on the desktop;
+	# the console lines are only for a machine without one.
+	local msg
+	msg="Do you see this message?
+
+This device will reboot in ${COUNTDOWN} seconds to unlock the RTX 3090.
+
+Continue = reboot now.
+Cancel   = stop here, nothing is rebooted."
+	toast "gpu_unlock armed" "This device reboots in ${COUNTDOWN}s to run the unlock."
+	ask_gui "gpu_unlock" "$msg" "$COUNTDOWN"
+	case $? in
+	1)
+		say "cancelled: staying up. The driver is still blacklisted for the next boot, so run --revert to undo that."
+		exit 1
+		;;
+	2)
+		say ""
+		say "Do you see this message?"
+		say "No desktop found, so this text is the only prompt."
+		say "This device reboots in ${COUNTDOWN}s to run the unlock (nothing on the GPU has been touched yet)."
+		;;
+	esac
 	sync
 	systemctl reboot
 }
