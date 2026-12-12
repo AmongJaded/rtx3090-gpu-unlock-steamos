@@ -1,0 +1,45 @@
+{
+  "tag": "stock-ub2048",
+  "model": "qwen4-35b-obliterated",
+  "runs": [
+    {
+      "run": 0,
+      "wall_s": 3.93,
+      "prompt_tokens": 2038,
+      "predicted_tokens": 200,
+      "prefill_tok_s": 2247.3,
+      "decode_tok_s": 66.0,
+      "power_mean_w": 219.1,
+      "power_max_w": 246.1,
+      "sm_clock_mhz": 1935,
+      "vram_used_mib": 23249
+    },
+    {
+      "run": 1,
+      "wall_s": 3.92,
+      "prompt_tokens": 2038,
+      "predicted_tokens": 200,
+      "prefill_tok_s": 2268.0,
+      "decode_tok_s": 66.0,
+      "power_mean_w": 242.0,
+      "power_max_w": 261.1,
+      "sm_clock_mhz": 1935,
+      "vram_used_mib": 23249
+    },
+    {
+      "run": 2,
+      "wall_s": 3.92,
+      "prompt_tokens": 2038,
+      "predicted_tokens": 200,
+      "prefill_tok_s": 2281.9,
+      "decode_tok_s": 65.9,
+      "power_mean_w": 242.2,
+      "power_max_w": 255.9,
+      "sm_clock_mhz": 1935,
+      "vram_used_mib": 23249
+    }
+  ],
+  "median_prefill_tok_s": 2268.0,
+  "median_decode_tok_s": 66.0,
+  "config": "-b 4096 -ub 2048 (batch-size sweep variant, not the kept config; kept for the record)"
+}

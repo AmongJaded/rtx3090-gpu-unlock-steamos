@@ -114,17 +114,21 @@ Two things worth knowing:
   on top is only another 5 %. Both address the same dimmer - fp16 GEMMs that
   accumulate in fp32 - but the unlock does it in hardware.
 - **The image is bit-identical.** Same seed, stock vs unlocked with no flags:
-  max pixel difference 0, 100 % of pixels identical. The unlock changes only how
-  fast the same arithmetic runs. (`fp16_accumulation` is the setting that changes
-  output: ~4.6/255 mean pixel drift, as documented.)
+  max pixel difference 0, 100 % of pixels identical, on all three seeds measured
+  (`results/sdxl-pixel-diff.json`). The unlock changes only how fast the same
+  arithmetic runs. (`fp16_accumulation` is the setting that changes output:
+  1.2-1.8/255 mean pixel drift, max 175/255.)
 
 LLM tokens through llama.cpp, qwen4-35b Q4_K_M, 2038-token prompt, 200 generated,
 temperature 0, `-b 4096 -ub 1024`, 3 runs:
 
-| | prefill tok/s | decode tok/s |
-|---|---|---|
-| stock | 2024 | 73.1 |
-| unlocked | 2349 (+16 %) | 78.8 (+8 %) |
+| | prefill tok/s | decode tok/s | VRAM on the card |
+|---|---|---|---|
+| stock | 2024 | 73.1 | 23167 MiB |
+| unlocked | 2349 (+16 %) | 78.8 (+8 %) | 23109 MiB |
+
+Both states used the same `-b 4096 -ub 1024` config and the same layer split
+(58 MiB apart), so the delta is the card, not the model placement.
 
 Prefill is tensor-core bound and gains; decode is mostly memory-bandwidth bound
 and gains little. Both sit below the 1.6x GEMM figure because sampling, host sync

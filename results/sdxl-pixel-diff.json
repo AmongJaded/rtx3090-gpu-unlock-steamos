@@ -1,0 +1,104 @@
+{
+  "note": "Pixel equality check for the SDXL A/B. ComfyUI --bench harness, Juggernaut-XL v9, 1024x1024, 20 steps, euler/normal, cfg 6, batch 1. Seeds are stepped identically per run index, so run i in each config is the same seed. stock-plain = results/sdxl-stock-plain.json, stock-fp16acc = sdxl-stock-fp16acc.json, unlocked-plain = sdxl-unlocked-plain.json, unlocked-fp16acc = sdxl-unlocked-fp16acc.json. Diffs computed on RGB8 pixels with numpy.",
+  "pairs": {
+    "stock-plain_vs_stock-fp16acc": {
+      "runs": [
+        {
+          "run": 0,
+          "a": "before-00_00001_.png",
+          "b": "final-00_00001_.png",
+          "max_abs_diff": 175,
+          "mean_abs_diff": 1.9588,
+          "pct_pixels_differing": 90.5633,
+          "psnr_db": 34.69
+        },
+        {
+          "run": 1,
+          "a": "before-01_00001_.png",
+          "b": "final-01_00001_.png",
+          "max_abs_diff": 146,
+          "mean_abs_diff": 1.1968,
+          "pct_pixels_differing": 80.0959,
+          "psnr_db": 38.49
+        },
+        {
+          "run": 2,
+          "a": "before-02_00001_.png",
+          "b": "final-02_00001_.png",
+          "max_abs_diff": 165,
+          "mean_abs_diff": 1.1703,
+          "pct_pixels_differing": 81.9388,
+          "psnr_db": 38.79
+        }
+      ],
+      "median_mean_abs_diff": 1.1968,
+      "bit_identical_all_runs": false
+    },
+    "stock-plain_vs_unlocked-plain": {
+      "runs": [
+        {
+          "run": 0,
+          "a": "before-00_00001_.png",
+          "b": "unlock-plain-00_00001_.png",
+          "max_abs_diff": 0,
+          "mean_abs_diff": 0.0,
+          "pct_pixels_differing": 0.0,
+          "psnr_db": null
+        },
+        {
+          "run": 1,
+          "a": "before-01_00001_.png",
+          "b": "unlock-plain-01_00001_.png",
+          "max_abs_diff": 0,
+          "mean_abs_diff": 0.0,
+          "pct_pixels_differing": 0.0,
+          "psnr_db": null
+        },
+        {
+          "run": 2,
+          "a": "before-02_00001_.png",
+          "b": "unlock-plain-02_00001_.png",
+          "max_abs_diff": 0,
+          "mean_abs_diff": 0.0,
+          "pct_pixels_differing": 0.0,
+          "psnr_db": null
+        }
+      ],
+      "median_mean_abs_diff": 0.0,
+      "bit_identical_all_runs": true
+    },
+    "stock-plain_vs_unlocked-fp16acc": {
+      "runs": [
+        {
+          "run": 0,
+          "a": "before-00_00001_.png",
+          "b": "unlock-fast2-00_00001_.png",
+          "max_abs_diff": 162,
+          "mean_abs_diff": 1.8565,
+          "pct_pixels_differing": 87.7112,
+          "psnr_db": 34.93
+        },
+        {
+          "run": 1,
+          "a": "before-01_00001_.png",
+          "b": "unlock-fast2-01_00001_.png",
+          "max_abs_diff": 161,
+          "mean_abs_diff": 1.2101,
+          "pct_pixels_differing": 80.1213,
+          "psnr_db": 38.46
+        },
+        {
+          "run": 2,
+          "a": "before-02_00001_.png",
+          "b": "unlock-fast2-02_00001_.png",
+          "max_abs_diff": 196,
+          "mean_abs_diff": 1.7518,
+          "pct_pixels_differing": 87.2761,
+          "psnr_db": 34.52
+        }
+      ],
+      "median_mean_abs_diff": 1.7518,
+      "bit_identical_all_runs": false
+    }
+  }
+}

@@ -1,44 +1,45 @@
 {
-  "tag": "after",
+  "tag": "stock",
   "model": "qwen4-35b-obliterated",
   "runs": [
     {
       "run": 0,
-      "wall_s": 3.93,
+      "wall_s": 3.72,
       "prompt_tokens": 2038,
       "predicted_tokens": 200,
-      "prefill_tok_s": 2247.3,
-      "decode_tok_s": 66.0,
-      "power_mean_w": 219.1,
-      "power_max_w": 246.1,
+      "prefill_tok_s": 2051.0,
+      "decode_tok_s": 73.1,
+      "power_mean_w": 225.9,
+      "power_max_w": 257.9,
       "sm_clock_mhz": 1935,
-      "vram_used_mib": 23249
+      "vram_used_mib": 23167
     },
     {
       "run": 1,
-      "wall_s": 3.92,
+      "wall_s": 3.73,
       "prompt_tokens": 2038,
       "predicted_tokens": 200,
-      "prefill_tok_s": 2268.0,
-      "decode_tok_s": 66.0,
-      "power_mean_w": 242.0,
-      "power_max_w": 261.1,
+      "prefill_tok_s": 2023.5,
+      "decode_tok_s": 73.1,
+      "power_mean_w": 250.0,
+      "power_max_w": 259.6,
       "sm_clock_mhz": 1935,
-      "vram_used_mib": 23249
+      "vram_used_mib": 23167
     },
     {
       "run": 2,
-      "wall_s": 3.92,
+      "wall_s": 3.74,
       "prompt_tokens": 2038,
       "predicted_tokens": 200,
-      "prefill_tok_s": 2281.9,
-      "decode_tok_s": 65.9,
-      "power_mean_w": 242.2,
-      "power_max_w": 255.9,
+      "prefill_tok_s": 2024.2,
+      "decode_tok_s": 72.8,
+      "power_mean_w": 251.0,
+      "power_max_w": 265.5,
       "sm_clock_mhz": 1935,
-      "vram_used_mib": 23249
+      "vram_used_mib": 23167
     }
   ],
-  "median_prefill_tok_s": 2268.0,
-  "median_decode_tok_s": 66.0
+  "median_prefill_tok_s": 2024.2,
+  "median_decode_tok_s": 73.1,
+  "config": "-b 4096 -ub 1024 (the llama-swap config that was kept and that the unlocked run used)"
 }
