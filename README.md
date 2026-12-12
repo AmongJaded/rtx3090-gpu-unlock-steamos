@@ -62,6 +62,8 @@ Installed from the published one-liner on the same machine, then:
 | second run, plain `systemctl reboot` instead of a power-off | unlocked again: **BF16 116.6**, FP16 112.9, TF32 64.9 |
 | guard fired on that run too | rebooted, then **BF16 71.9 / FP16 69.5 / TF32 38.9** |
 | third run, desktop popups | install popup answered "Continue", unlocked, **BF16 116.6** by the boot unit, guard popup answered "keep" |
+| permanent mode, two reboots | auto-unlocked both times, no interaction, detector 136-138 |
+| fallback test (module hidden) | stock driver restored, CUDA working, block re-armed for the next boot |
 | `install.sh --revert` | blacklist, unit and `/var/tmp/gpu-unlock` all gone |
 
 ### PCIe x8, not x16
@@ -74,6 +76,36 @@ offload setups — is already limited by the slot, and someone with the same car
 on x16 should expect the same compute gain plus faster transfers. Any
 "benefit" numbers you see elsewhere that include loading a model will look
 worse than these for that reason.
+
+## Real workload shapes, not just 8192³
+
+Same card, same code, one boot per state:
+
+| shape | stock | unlocked | change |
+|---|---|---|---|
+| FFN layer 1024 x 11008 x 4096 (BF16) | 57.7 TFLOPS, 1.600 ms | **110.5 TFLOPS, 0.835 ms** | **1.91×** |
+| decode GEMV 1 x 11008 x 4096 (BF16) | 164.5 µs | **109.0 µs** | **1.51×** |
+
+The FFN shape is what a transformer actually does per token batch, and the gain
+there is larger than the 8192³ number. The decode-shaped GEMV sits at the
+memory roofline once unlocked (~844 GB/s), so treat that one with suspicion:
+it is a single run per state and memory-bound work should not care.
+
+## Downsides and limits
+
+Nothing got hotter or hungrier: 53 °C peak and 342-349 W in both states, because
+both sit against the same 350 W limit. What you do take on:
+
+- **Driver pinned to 610.43.03.** The module's firmware path is compiled in. A
+  driver update means `update.sh` will refuse until gpu_unlock supports it, and
+  you run stock (with the safety net) until then.
+- **Module is per kernel.** A kernel update needs a rebuild (`update.sh`);
+  without it the fallback runs stock.
+- **Upstream instability reports** (stuck clocks, one silent-wrong-results case)
+  apply to this too. `detect.py` and `bench/benches.py` check numerics, use them.
+- **PCIe x8**: not a factor for these numbers, but any model-loading or offload
+  benchmark will be slot-limited regardless of the unlock.
+- This was verified on **one** card and **one** SteamOS build.
 
 ## What it is actually worth
 
@@ -96,6 +128,40 @@ Benefit only where the kernel is bound by tensor-core issue rate. Real workloads
   extraction (the NVIDIA installer is fetched but never executed or installed).
   Everything is staged under `/var/tmp/gpu-unlock` because SteamOS gives `/var`
   only 230 MB, which cannot hold the 109 MB firmware tree.
+
+## Permanent install (opt-in, after you have seen it work)
+
+```sh
+sudo bash install.sh --permanent     # unlocks on every boot, survives reboots
+sudo bash detect.py                  # "UNLOCKED" / "STOCK" verdict
+sudo bash update.sh && sudo reboot   # after a SteamOS or driver update
+sudo bash install.sh --revert        # remove everything
+```
+
+What permanent mode adds:
+
+| piece | why |
+|---|---|
+| `gpu-unlock.service` | unlocks before any driver binds, on every boot, quietly |
+| `gpu-unlock-fallback.timer` (45 s) | if nvidia is not loaded by then, restores the stock driver and re-arms for the next boot |
+| `block.sh` on every boot | keeps the driver block present, so udev cannot win the race |
+| `update.sh` | rebuilds the module for the new kernel and re-extracts firmware after an update |
+
+**A SteamOS update cannot leave you without a GPU driver.** If the module no
+longer matches the kernel, or the driver is no longer 610.43.03, the boot phase
+detects it, drops the block, loads the stock driver, runs `nvidia-modprobe` so
+CUDA device nodes exist, and re-arms for the next boot. Verified by hiding the
+module and rebooting: stock driver, `torch.cuda.is_available() == True`, and the
+block was restored automatically.
+
+`detect.py` is the "is it real?" check, and it needs no ML framework: it JITs a
+few lines of PTX through `libcuda` and runs tensor-core `mma.sync` flat out.
+Calibrated so a stock 3090 reads its documented rate:
+
+```
+stock  70.1 TFLOPS -> STOCK
+unlocked 136-138 TFLOPS -> UNLOCKED
+```
 
 ## Install
 
