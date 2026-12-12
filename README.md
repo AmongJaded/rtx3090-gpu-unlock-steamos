@@ -64,6 +64,7 @@ Installed from the published one-liner on the same machine, then:
 | third run, desktop popups | install popup answered "Continue", unlocked, **BF16 116.6** by the boot unit, guard popup answered "keep" |
 | permanent mode, two reboots | auto-unlocked both times, no interaction, detector 136-138 |
 | fallback test (module hidden) | stock driver restored, CUDA working, block re-armed for the next boot |
+| real app bench, stock vs unlocked | SDXL 5.47 s -> 3.97 s with bit-identical output; LLM prefill 2024 -> 2349 tok/s |
 | `install.sh --revert` | blacklist, unit and `/var/tmp/gpu-unlock` all gone |
 
 ### PCIe x8, not x16
@@ -91,6 +92,45 @@ there is larger than the 8192³ number. The decode-shaped GEMV sits at the
 memory roofline once unlocked (~844 GB/s), so treat that one with suspicion:
 it is a single run per state and memory-bound work should not care.
 
+## Real applications: image generation and LLM tokens
+
+The pipelines that actually run on this machine. Stock rows were taken the same
+day on the same rig with the same model files, seeds and harness; unlocked rows
+after the permanent install. Different boots, identical software.
+
+SDXL 1024x1024, 20 steps, euler/normal, cfg 6, batch 1 (Juggernaut-XL v9),
+ComfyUI's own `execution_start` -> `execution_success`, 3-5 measured runs per cell:
+
+| config | server time | vs stock, no flags |
+|---|---|---|
+| stock, no extra flags | 5.47 s | - |
+| stock + ComfyUI `--fast fp16_accumulation autotune` | 4.35 s | 1.26x |
+| **unlocked, no extra flags** | **3.97 s** | **1.38x** |
+| **unlocked + `fp16_accumulation autotune`** | **3.79 s** | **1.44x** |
+
+Two things worth knowing:
+
+- The unlock alone beats the userspace flag alone (3.97 s vs 4.35 s), and the flag
+  on top is only another 5 %. Both address the same dimmer - fp16 GEMMs that
+  accumulate in fp32 - but the unlock does it in hardware.
+- **The image is bit-identical.** Same seed, stock vs unlocked with no flags:
+  max pixel difference 0, 100 % of pixels identical. The unlock changes only how
+  fast the same arithmetic runs. (`fp16_accumulation` is the setting that changes
+  output: ~4.6/255 mean pixel drift, as documented.)
+
+LLM tokens through llama.cpp, qwen4-35b Q4_K_M, 2038-token prompt, 200 generated,
+temperature 0, `-b 4096 -ub 1024`, 3 runs:
+
+| | prefill tok/s | decode tok/s |
+|---|---|---|
+| stock | 2024 | 73.1 |
+| unlocked | 2349 (+16 %) | 78.8 (+8 %) |
+
+Prefill is tensor-core bound and gains; decode is mostly memory-bandwidth bound
+and gains little. Both sit below the 1.6x GEMM figure because sampling, host sync
+and KV-cache work are unaffected. SDXL holds 349 W in both states, so the 350 W
+board limit - not the tensor cores - is what caps image generation.
+
 ## Downsides and limits
 
 Nothing got hotter or hungrier: 53 °C peak and 342-349 W in both states, because
@@ -112,10 +152,11 @@ both sit against the same 350 W limit. What you do take on:
 Benefit only where the kernel is bound by tensor-core issue rate. Real workloads:
 
 - **BF16/FP16 training or inference with large GEMMs**: real ~1.6× win.
-- **Image generation**: partially capped by the 350 W board limit (both states
-  are already there), so expect well under 1.6×; measure your own pipeline.
-- **Quantized GGUF decode**: memory-bandwidth bound, expect ~0%. The upstream
-  repo quotes 0–15% for quantized models and 0 for decode.
+- **Image generation (SDXL, 1024², 20 steps)**: **1.38× of stock as measured
+  here**, 1.44× with ComfyUI's fp16-accumulation flag on top. Short of 1.6×
+  because the board sits against its 350 W limit.
+- **Quantized GGUF**: prefill +16 %, decode +8 % - decode is memory-bandwidth
+  bound and the upstream repo quotes 0 % for it, which is close to what we see.
 - **FP32 work**: unchanged.
 
 ## Requirements

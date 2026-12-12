@@ -1,0 +1,44 @@
+{
+  "tag": "unlock",
+  "model": "qwen4-35b-obliterated",
+  "runs": [
+    {
+      "run": 0,
+      "wall_s": 3.4,
+      "prompt_tokens": 2038,
+      "predicted_tokens": 200,
+      "prefill_tok_s": 2340.1,
+      "decode_tok_s": 78.8,
+      "power_mean_w": 176.2,
+      "power_max_w": 176.2,
+      "sm_clock_mhz": 1935,
+      "vram_used_mib": 23109
+    },
+    {
+      "run": 1,
+      "wall_s": 3.37,
+      "prompt_tokens": 2038,
+      "predicted_tokens": 200,
+      "prefill_tok_s": 2350.1,
+      "decode_tok_s": 79.5,
+      "power_mean_w": 176.2,
+      "power_max_w": 176.2,
+      "sm_clock_mhz": 1935,
+      "vram_used_mib": 23109
+    },
+    {
+      "run": 2,
+      "wall_s": 3.39,
+      "prompt_tokens": 2038,
+      "predicted_tokens": 200,
+      "prefill_tok_s": 2348.7,
+      "decode_tok_s": 78.8,
+      "power_mean_w": 176.2,
+      "power_max_w": 176.2,
+      "sm_clock_mhz": 1935,
+      "vram_used_mib": 23109
+    }
+  ],
+  "median_prefill_tok_s": 2348.7,
+  "median_decode_tok_s": 78.8
+}

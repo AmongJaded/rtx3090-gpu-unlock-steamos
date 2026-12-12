@@ -1,0 +1,101 @@
+{
+  "tag": "before",
+  "config": {
+    "ckpt": "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
+    "steps": 20,
+    "size": 1024,
+    "sampler": "euler",
+    "cfg": 6.0,
+    "seed": 12345,
+    "prefix": "bench/before"
+  },
+  "argv": [
+    "main.py",
+    "--listen",
+    "127.0.0.1",
+    "--port",
+    "8188",
+    "--disable-auto-launch",
+    "--gpu-only",
+    "--disable-smart-memory",
+    "--reserve-vram",
+    "2.0"
+  ],
+  "runs": [
+    {
+      "run": 0,
+      "cached_nodes": 4,
+      "total_s": 5.634,
+      "server_s": 5.42,
+      "power_mean_w": 324.0,
+      "power_max_w": 349.3,
+      "sm_clock_mean_mhz": 1865,
+      "images": [
+        "output/bench/before-00_00002_.png"
+      ],
+      "status": "success",
+      "seed": 12345
+    },
+    {
+      "run": 1,
+      "cached_nodes": 4,
+      "total_s": 5.779,
+      "server_s": 5.472,
+      "power_mean_w": 326.4,
+      "power_max_w": 349.1,
+      "sm_clock_mean_mhz": 1857,
+      "images": [
+        "output/bench/before-01_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12346
+    },
+    {
+      "run": 2,
+      "cached_nodes": 4,
+      "total_s": 5.63,
+      "server_s": 5.456,
+      "power_mean_w": 323.2,
+      "power_max_w": 349.0,
+      "sm_clock_mean_mhz": 1855,
+      "images": [
+        "output/bench/before-02_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12347
+    },
+    {
+      "run": 3,
+      "cached_nodes": 4,
+      "total_s": 5.762,
+      "server_s": 5.47,
+      "power_mean_w": 331.0,
+      "power_max_w": 349.4,
+      "sm_clock_mean_mhz": 1846,
+      "images": [
+        "output/bench/before-03_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12348
+    },
+    {
+      "run": 4,
+      "cached_nodes": 4,
+      "total_s": 5.631,
+      "server_s": 5.508,
+      "power_mean_w": 328.7,
+      "power_max_w": 349.1,
+      "sm_clock_mean_mhz": 1840,
+      "images": [
+        "output/bench/before-04_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12349
+    }
+  ],
+  "median_total_s": 5.634,
+  "min_total_s": 5.63,
+  "median_server_s": 5.47,
+  "peak_power_w": 349.4,
+  "power_limit_w": "350.00"
+}

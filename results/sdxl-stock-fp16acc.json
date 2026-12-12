@@ -1,0 +1,76 @@
+{
+  "tag": "final",
+  "config": {
+    "ckpt": "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
+    "steps": 20,
+    "size": 1024,
+    "sampler": "euler",
+    "cfg": 6.0,
+    "seed": 12345,
+    "prefix": "bench/final"
+  },
+  "argv": [
+    "main.py",
+    "--listen",
+    "127.0.0.1",
+    "--port",
+    "8188",
+    "--disable-auto-launch",
+    "--gpu-only",
+    "--disable-smart-memory",
+    "--reserve-vram",
+    "2.0",
+    "--fast",
+    "fp16_accumulation",
+    "autotune"
+  ],
+  "runs": [
+    {
+      "run": 0,
+      "cached_nodes": 4,
+      "total_s": 4.422,
+      "server_s": 4.384,
+      "power_mean_w": 321.6,
+      "power_max_w": 349.1,
+      "sm_clock_mean_mhz": 1754,
+      "images": [
+        "output/bench/final-00_00002_.png"
+      ],
+      "status": "success",
+      "seed": 12345
+    },
+    {
+      "run": 1,
+      "cached_nodes": 4,
+      "total_s": 4.423,
+      "server_s": 4.345,
+      "power_mean_w": 330.0,
+      "power_max_w": 348.9,
+      "sm_clock_mean_mhz": 1739,
+      "images": [
+        "output/bench/final-01_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12346
+    },
+    {
+      "run": 2,
+      "cached_nodes": 4,
+      "total_s": 4.556,
+      "server_s": 4.335,
+      "power_mean_w": 332.7,
+      "power_max_w": 348.4,
+      "sm_clock_mean_mhz": 1753,
+      "images": [
+        "output/bench/final-02_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12347
+    }
+  ],
+  "median_total_s": 4.423,
+  "min_total_s": 4.422,
+  "median_server_s": 4.345,
+  "peak_power_w": 349.1,
+  "power_limit_w": "350.00"
+}

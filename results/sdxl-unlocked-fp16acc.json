@@ -1,0 +1,76 @@
+{
+  "tag": "unlock-fast2",
+  "config": {
+    "ckpt": "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
+    "steps": 20,
+    "size": 1024,
+    "sampler": "euler",
+    "cfg": 6.0,
+    "seed": 12345,
+    "prefix": "bench/unlock-fast2"
+  },
+  "argv": [
+    "main.py",
+    "--listen",
+    "127.0.0.1",
+    "--port",
+    "8188",
+    "--disable-auto-launch",
+    "--gpu-only",
+    "--disable-smart-memory",
+    "--reserve-vram",
+    "2.0",
+    "--fast",
+    "fp16_accumulation",
+    "autotune"
+  ],
+  "runs": [
+    {
+      "run": 0,
+      "cached_nodes": 4,
+      "total_s": 3.82,
+      "server_s": 3.787,
+      "power_mean_w": 114.9,
+      "power_max_w": 114.9,
+      "sm_clock_mean_mhz": 1670,
+      "images": [
+        "output/bench/unlock-fast2-00_00002_.png"
+      ],
+      "status": "success",
+      "seed": 12345
+    },
+    {
+      "run": 1,
+      "cached_nodes": 4,
+      "total_s": 3.821,
+      "server_s": 3.772,
+      "power_mean_w": 114.9,
+      "power_max_w": 114.9,
+      "sm_clock_mean_mhz": 1670,
+      "images": [
+        "output/bench/unlock-fast2-01_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12346
+    },
+    {
+      "run": 2,
+      "cached_nodes": 4,
+      "total_s": 4.069,
+      "server_s": 3.849,
+      "power_mean_w": 164.1,
+      "power_max_w": 348.8,
+      "sm_clock_mean_mhz": 1687,
+      "images": [
+        "output/bench/unlock-fast2-02_00001_.png"
+      ],
+      "status": "success",
+      "seed": 12347
+    }
+  ],
+  "median_total_s": 3.821,
+  "min_total_s": 3.82,
+  "median_server_s": 3.787,
+  "peak_power_w": 348.8,
+  "power_limit_w": "350.00"
+}
