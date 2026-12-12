@@ -76,7 +76,7 @@ if [ "${RUN_BENCH:-1}" = 1 ] && [ -n "$PY" ] && [ -x "$PY" ]; then
 		&& log "benchmark ok" || log "WARN benchmark failed"
 fi
 
-say_console "unlock applied; a power cycle restores the stock speed selectors"
+say_console "unlock applied; a reboot restores the stock speed selectors"
 say_console 'Do you see this message?'
 echo "Do you see this message?" >/dev/console 2>/dev/null
 echo "If yes, press Enter within ${TIMEOUT}s to keep the unlocked state." >/dev/console 2>/dev/null
@@ -87,6 +87,7 @@ if ! read -r -t "$TIMEOUT" -u 3 _ 2>/dev/null; then
 	say_console "no answer: rebooting in 5s"
 	sleep 5
 	systemctl reboot
+	exit 0
 fi
-log "user answered: leaving the card unlocked until the next power cycle"
-say_console "kept unlocked. A power cycle restores the stock speed selectors."
+log "user answered: leaving the card unlocked until the next reboot"
+say_console "kept unlocked. A reboot restores the stock speed selectors."
