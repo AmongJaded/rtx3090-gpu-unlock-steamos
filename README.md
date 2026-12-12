@@ -61,6 +61,7 @@ Installed from the published one-liner on the same machine, then:
 | after that reboot | stock driver, **BF16 71.8 / FP16 69.6 / TF32 39.0** — baseline restored |
 | second run, plain `systemctl reboot` instead of a power-off | unlocked again: **BF16 116.6**, FP16 112.9, TF32 64.9 |
 | guard fired on that run too | rebooted, then **BF16 71.9 / FP16 69.5 / TF32 38.9** |
+| third run, desktop popups | install popup answered "Continue", unlocked, **BF16 116.6** by the boot unit, guard popup answered "keep" |
 | `install.sh --revert` | blacklist, unit and `/var/tmp/gpu-unlock` all gone |
 
 ### PCIe x8, not x16
@@ -139,17 +140,21 @@ blacklist cannot stop) and:
    risky, so even a freeze leaves the next power-on stock;
 2. overlays the firmware onto read-only `/usr/lib/firmware`;
 3. loads `gpu_unlock.ko` for `0000:04:00.0`, then the stock driver on top;
-4. prints this at the console:
+4. schedules a desktop popup 60 s later, once the session is up:
 
-   ```
-   Do you see this message?
-   If yes, press Enter within 30s to keep the unlocked state.
-   If no answer, this device reboots to the stock driver automatically.
-   ```
+   > **Do you see this message?**
+   > The 3090 has been unlocked. If you do not answer, this device reboots in
+   > 45 seconds and the GPU goes back to the stock driver.
+   > Continue = keep it unlocked. Cancel = reboot to stock now.
 
-If nobody answers — the display being dead is exactly the case this guards —
-the machine reboots itself, which restores the stock driver. That is the whole
-point of the prompt: a blind machine heals without a human.
+The same prompt appears *before* the reboot too, at install time, so the reboot
+is never a surprise you only discover afterwards. Both are real kdialog/zenity
+dialogs on the desktop session (plus a critical toast); the console text is only
+a fallback for a machine with no desktop.
+
+If nobody answers the guard — the display being dead is exactly the case this
+guards — the machine reboots itself, which restores the stock driver. That is
+the point of the prompt: a blind machine heals without a human.
 
 ## How it works
 
