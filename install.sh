@@ -22,12 +22,16 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 root() { [ "$(id -u)" -eq 0 ] || die "run with sudo"; }
 
 revert() {
+	local u
+	for u in gpu-unlock.service gpu-unlock-once.service gpu-unlock-fallback.timer \
+		gpu-unlock-fallback.service; do
+		systemctl disable --now "$u" 2>/dev/null || true
+		rm -f "/etc/systemd/system/$u"
+	done
 	rm -f "$BLACKLIST"
-	systemctl disable --now "$UNIT" 2>/dev/null || true
-	rm -f "/etc/systemd/system/$UNIT"
 	systemctl daemon-reload
 	rm -rf "$LIB"
-	say "reverted: blacklist removed, boot unit removed, $LIB purged"
+	say "reverted: units, timer and blacklist removed, $LIB purged"
 }
 
 preflight() {
@@ -53,7 +57,12 @@ main() {
 	case "${1:-}" in
 	--revert) revert; exit 0 ;;
 	--dry-run) preflight; say "dry run: nothing changed"; exit 0 ;;
+	--permanent) ;;
+	"") ;;
+	*) die "unknown option $1 (use --permanent, --revert or --dry-run)" ;;
 	esac
+	local mode=test
+	[ "${1:-}" = "--permanent" ] && mode=permanent
 
 	preflight
 	local drv ko
@@ -67,6 +76,9 @@ main() {
 	install -m 0644 "$SRC/bench/benches.py" "$LIB/benches.py"
 	install -m 0755 "$SRC/prompt.sh" "$LIB/prompt.sh"
 	install -m 0755 "$SRC/guard.sh" "$LIB/guard.sh"
+	install -m 0755 "$SRC/block.sh" "$LIB/block.sh"
+	install -m 0755 "$SRC/fallback.sh" "$LIB/fallback.sh"
+	install -m 0755 "$SRC/detect.py" "$LIB/detect.py"
 	install -m 0644 "$SRC/systemd/$UNIT" "/etc/systemd/system/$UNIT"
 
 	if [ ! -f "$LIB/firmware/gpu-unlock/$drv/gsp_ga10x.bin" ]; then
@@ -87,9 +99,22 @@ main() {
 	say "benchmark interpreter: ${bench_py:-none, the unlock still works but is not measured}"
 
 	printf 'blacklist nvidia\nblacklist nvidia_drm\nblacklist nvidia_modeset\nblacklist nvidia_uvm\ninstall nvidia /bin/false\ninstall nvidia_uvm /bin/false\n' >"$BLACKLIST"
-	systemctl daemon-reload
-	systemctl enable "$UNIT" >/dev/null
-	say "armed: driver blacklisted for the next boot, unlock runs once at boot"
+	if [ "$mode" = permanent ]; then
+		local u
+		for u in gpu-unlock.service gpu-unlock-fallback.service gpu-unlock-fallback.timer; do
+			install -m 0644 "$SRC/systemd/$u" "/etc/systemd/system/$u"
+		done
+		systemctl daemon-reload
+		systemctl enable gpu-unlock.service gpu-unlock-fallback.timer >/dev/null
+		systemctl disable gpu-unlock-once.service >/dev/null 2>&1 || true
+		rm -f /etc/systemd/system/gpu-unlock-once.service
+		say "installed permanent: unlock runs every boot, 45s safety net restores the stock driver if it cannot"
+	else
+		install -m 0644 "$SRC/systemd/$UNIT" "/etc/systemd/system/$UNIT"
+		systemctl daemon-reload
+		systemctl enable "$UNIT" >/dev/null
+		say "armed: driver blacklisted for the next boot, unlock runs once at boot"
+	fi
 
 	# Reboot, never power off: a reboot comes back by itself, so nobody is ever
 	# stranded at a dark machine. The countdown is a real popup on the desktop;
@@ -98,6 +123,7 @@ main() {
 	msg="Do you see this message?
 
 This device will reboot in ${COUNTDOWN} seconds to unlock the RTX 3090.
+Mode: ${mode} (permanent = applies on every boot).
 
 Continue = reboot now.
 Cancel   = stop here, nothing is rebooted."

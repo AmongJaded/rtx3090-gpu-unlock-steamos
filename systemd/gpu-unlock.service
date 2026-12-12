@@ -1,0 +1,19 @@
+[Unit]
+Description=RTX 3090 gpu_unlock, permanent
+Documentation=https://github.com/AmongJaded/rtx3090-gpu-unlock-steamos
+After=local-fs.target systemd-modules-load.service
+# Must beat the SteamOS units that modprobe nvidia directly.
+Before=nvidia-compute-nodes.service nvidia-compute-repair.service
+
+[Service]
+Type=oneshot
+# Self-healing block: even if a fallback removed it, the next boot has it back
+# before the driver can win the race.
+ExecStartPre=-/usr/bin/bash /var/tmp/gpu-unlock/block.sh
+ExecStart=/usr/bin/bash /var/tmp/gpu-unlock/unlock-once.sh --permanent
+TimeoutStartSec=900
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Fires the gpu_unlock stock-driver safety net after boot
+Documentation=https://github.com/AmongJaded/rtx3090-gpu-unlock-steamos
+
+[Timer]
+OnBootSec=45s
+Unit=gpu-unlock-fallback.service
+
+[Install]
+WantedBy=timers.target
