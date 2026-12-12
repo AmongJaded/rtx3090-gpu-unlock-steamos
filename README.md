@@ -88,6 +88,7 @@ sudo bash install.sh              # arm, countdown, power off
 # power the machine back on; the unlock runs once and asks you a question
 sudo bash install.sh --revert     # undo everything
 sudo bash install.sh --dry-run    # checks only, changes nothing
+sudo WAKE_IN=600 bash install.sh  # also arm an RTC alarm so it powers itself back on
 ```
 
 Or as a one-liner, once you have published your own copy:

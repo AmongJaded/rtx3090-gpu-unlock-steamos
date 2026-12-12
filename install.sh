@@ -13,6 +13,8 @@ UNIT=gpu-unlock-once.service
 BLACKLIST=/etc/modprobe.d/99-gpu-unlock.conf
 TARGET=0000:04:00.0
 COUNTDOWN=${COUNTDOWN:-30}
+# Optional: arm an RTC wake alarm so a headless machine powers itself back on.
+WAKE_IN=${WAKE_IN:-0}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -80,6 +82,14 @@ main() {
 	say "If yes, press Enter and this device will power off so the unlock can run on the next power-on."
 	say "If no answer, it powers off anyway in ${COUNTDOWN}s (nothing has been changed in the GPU yet)."
 	if ! read -r -t "$COUNTDOWN" _; then say "no answer, continuing"; fi
+	if [ "${WAKE_IN:-0}" -gt 0 ] 2>/dev/null && [ -w /sys/class/rtc/rtc0/wakealarm ]; then
+		echo 0 >/sys/class/rtc/rtc0/wakealarm
+		if rtcwake -m no -s "$WAKE_IN"; then
+			say "auto-wake armed: this device powers itself on in ${WAKE_IN}s"
+		else
+			say "WARN could not arm the wake alarm"
+		fi
+	fi
 	sync
 	systemctl poweroff
 }
