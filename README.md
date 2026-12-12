@@ -48,6 +48,19 @@ so performance per watt goes up as well: both states sit against the same 350 W
 power limit, and the unlocked card spends that budget on more tensor
 throughput instead of more clock.
 
+### This installer, run end-to-end (2026-12-12)
+
+Installed from the published one-liner on the same machine, then:
+
+| step | result |
+|---|---|
+| `install.sh` arm + power off | firmware extracted (16 files), alarm armed, powered off |
+| cold boot, unlock | `stage=flr ... ss0=0x88888888 ss1=0x8`, `gpu_unlock: unlocked` at 14.5 s |
+| BF16 on the installer-unlocked card | **117.4 TFLOPS**, TF32 65.3, numerics correct |
+| "Do you see this message?" unanswered | rebooted itself after 30 s |
+| after that reboot | stock driver, **BF16 71.8 / FP16 69.6 / TF32 39.0** — baseline restored |
+| `install.sh --revert` | blacklist, unit and `/var/tmp/gpu-unlock` all gone |
+
 ### PCIe x8, not x16
 
 This card is on a **PCIe x8** link (the slot can do x16, only 8 lanes are

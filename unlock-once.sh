@@ -15,7 +15,7 @@ TARGET=0000:04:00.0
 DRV=610.43.03
 FW=/usr/lib/firmware
 TIMEOUT=${UNLOCK_PROMPT_TIMEOUT:-30}
-PY=${PY:-/usr/bin/python3}
+PY=${PY:-$(cat "$LIB/python" 2>/dev/null || true)}
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" >>"$LOG"; printf '%s\n' "$*"; }
 die() { log "ERROR: $*"; reboot_if_blind "failure: $*"; exit 1; }
@@ -69,13 +69,13 @@ for _ in 1 2 3; do
 done
 [ "$local_ok" = 1 ] || die "nvidia-smi failed after the unlock"
 
-if [ "${RUN_BENCH:-1}" = 1 ] && [ -x "$PY" ]; then
+if [ "${RUN_BENCH:-1}" = 1 ] && [ -n "$PY" ] && [ -x "$PY" ]; then
 	log "benchmark: bf16 gemm"
 	"$PY" "$LIB/benches.py" --label unlocked --json-out /var/tmp/gpu-unlock/unlocked.json >>"$LOG" 2>&1 \
 		&& log "benchmark ok" || log "WARN benchmark failed"
 fi
 
-say_console "unlock applied: run 'bash /var/tmp/gpu-unlock/unlock-once.sh --revert-now' to go back"
+say_console "unlock applied; a power cycle restores the stock speed selectors"
 say_console 'Do you see this message?'
 echo "Do you see this message?" >/dev/console 2>/dev/null
 echo "If yes, press Enter within ${TIMEOUT}s to keep the unlocked state." >/dev/console 2>/dev/null

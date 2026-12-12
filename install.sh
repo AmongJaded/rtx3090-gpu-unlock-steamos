@@ -25,7 +25,8 @@ revert() {
 	systemctl disable --now "$UNIT" 2>/dev/null || true
 	rm -f "/etc/systemd/system/$UNIT"
 	systemctl daemon-reload
-	say "reverted: blacklist removed, boot unit removed"
+	rm -rf "$LIB"
+	say "reverted: blacklist removed, boot unit removed, $LIB purged"
 }
 
 preflight() {
@@ -70,6 +71,17 @@ main() {
 		bash "$SRC/firmware/extract.sh" "$drv" "$LIB/firmware" || die "firmware extraction failed"
 	fi
 	say "OK firmware $(find "$LIB/firmware/gpu-unlock/$drv" -name '*.bin' | wc -l) files"
+
+	# The bench is optional; find a python with torch or skip it cleanly.
+	local bench_py=${BENCH_PY:-}
+	if [ -z "$bench_py" ]; then
+		for c in /usr/bin/python3 /home/*/comfyui/.venv/bin/python /home/*/.venv/bin/python; do
+			[ -x "$c" ] || continue
+			"$c" -c 'import torch' >/dev/null 2>&1 && { bench_py=$c; break; }
+		done
+	fi
+	printf '%s' "$bench_py" >"$LIB/python"
+	say "benchmark interpreter: ${bench_py:-none, the unlock still works but is not measured}"
 
 	printf 'blacklist nvidia\nblacklist nvidia_drm\nblacklist nvidia_modeset\nblacklist nvidia_uvm\ninstall nvidia /bin/false\ninstall nvidia_uvm /bin/false\n' >"$BLACKLIST"
 	systemctl daemon-reload
